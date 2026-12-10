@@ -27,7 +27,7 @@ if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
 if not exist ".venv\Scripts\python.exe" goto :fail
 
 echo.
-echo [2/4] Installing the libraries (numpy, pandas, tzdata, websocket-client)...
+echo [2/4] Installing the libraries (numpy, pandas, tzdata, requests)...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto :fail

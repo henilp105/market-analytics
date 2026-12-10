@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-time install on Mac / Linux: creates a private Python environment in .venv, installs the libraries,
-# then downloads your own data and runs the backtest (10-20 minutes). Nothing is sent anywhere.
+# then downloads your own data and runs the backtest (10-20 minutes). Prices come from NSE's official MCP.
 set -e
 cd "$(dirname "$0")"
 PY=$(command -v python3 || true)

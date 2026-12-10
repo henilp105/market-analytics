@@ -39,6 +39,16 @@ def universe():
 
 
 def download(sym, tf):
+    """Daily stock bars come from NSE bhavcopy, adjusted for splits and bonuses. Intraday bars and indices
+    stay on Yahoo: the cash-market MCP publishes snapshots, not historical 1-minute or 5-minute candles."""
+    if tf == "1d" and sym not in INDICES:
+        try:
+            from . import nse_mcp as MCP
+            df = MCP.adjusted_daily(sym, months=60)
+            if df is not None and len(df) >= 20:
+                return df
+        except Exception:
+            pass
     y = urllib.parse.quote(yahoo(sym))
     d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{y}?interval={tf}&range={RANGE[tf]}", 30)["chart"]["result"][0]
     o = d["indicators"]["quote"][0]

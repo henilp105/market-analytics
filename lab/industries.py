@@ -4,6 +4,12 @@ rupee weakens), rates (+ = gains when interest rates fall), rural (monsoon / vil
 (government & company spending on projects), credit (loan growth), metals (global metal prices),
 consumer (city shopping & travel), us (US economy & tech spending), reg (rules / approvals), china (cheap imports)."""
 
+def sector_rotation(period="1D"):
+    """Top and bottom NSE equity indices over 1D, 1W, 1M, 3M, 6M or 1Y, from bhavcopy."""
+    from . import nse_mcp as MCP
+    return MCP.CLIENT.bhav.call_tool("get_index_movers", {"date": "today", "period": period, "n": 8, "scope": "equity"})
+
+
 FACTOR_NAMES = {
     "oil": "Crude oil price", "inr": "Rupee vs dollar", "rates": "Interest rates", "rural": "Monsoon & rural demand",
     "capex": "Government & project spending", "credit": "Loan growth", "metals": "Global metal prices",

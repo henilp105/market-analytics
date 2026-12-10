@@ -306,6 +306,15 @@ def build(sym):
            "swot": {"Strengths": s_ or ["Nothing stands out."], "Weaknesses": w_ or ["No obvious weak spot in the numbers."],
                     "Opportunities": o_ or ["No clear tailwind right now."], "Threats": t_ or ["No clear headwind right now."]},
            "sources": ["NSE quarterly filings & quote page", "Wikipedia", "Yahoo (crude, dollar-rupee, copper, S&P 500)"]}
+    try:
+        from . import nse_mcp as MCP
+        vs = MCP.CLIENT.bhav.call_tool("get_stock_vs_index", {"symbol": sym, "indexName": "Nifty 50", "months": 6, "date": "today"})
+        out["vs_nifty"] = {"return_pct": (vs.get("stock") or {}).get("return_pct"),
+                           "index_return_pct": (vs.get("index") or {}).get("return_pct"),
+                           "outperformance": vs.get("outperformance_pct_points"), "beta": vs.get("beta")}
+        out["sources"].append("NSE Bhavcopy MCP (stock vs Nifty 50)")
+    except Exception:
+        out["vs_nifty"] = None
     return out
 
 

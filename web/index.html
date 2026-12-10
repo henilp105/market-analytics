@@ -49,7 +49,9 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
 #src .st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px}
 #src .st i{width:9px;height:9px;border-radius:50%;background:#f59e0b;display:inline-block}
 #src .st i.on{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
-#src .how{border:0;background:none;color:#93c5fd;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:underline;padding:0}
+#src .pill{font:700 12.5px Inter,system-ui,sans-serif;border-radius:999px;padding:6px 12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0}
+#src .pill.live{background:#14532d;border-color:#22c55e;color:#dcfce7}
+#src .pill.eod{background:#1e293b;color:#e2e8f0}
 /* Live prices: choose the data source */
 #lpm{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;background:rgba(15,20,30,.45);overflow:auto;padding:40px 16px}
 #lpm.on{display:flex}
@@ -93,71 +95,13 @@ html.dark{filter:invert(.92) hue-rotate(180deg)}
 <!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
      and more parts can be added below the same way. -->
 <button class="fab" id="theme" type="button" aria-label="Switch dark mode"></button>
-<div id="lpm" role="dialog" aria-modal="true" aria-labelledby="lpt">
- <div class="box">
-  <div class="hd"><h2 id="lpt">Live prices: where should they come from?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-  <div class="now" id="lpnow">Checking…</div>
-  <div class="cols">
-   <div class="opt" id="opt-free">
-    <h3>1. Free public data <span class="tag g">Default · no account</span></h3>
-    <div>Works the moment you install. Nothing to sign up for.</div>
-    <div class="k">Where the prices come from</div>
-    <ul>
-     <li><a href="https://finance.yahoo.com/quote/%5ENSEI/" target="_blank" rel="noopener">Yahoo Finance</a>: price charts and intraday candles for NSE stocks and indices</li>
-     <li><a href="https://www.nseindia.com/" target="_blank" rel="noopener">NSE India website</a>: quotes, index members, F&amp;O list, holidays and company filings</li>
-    </ul>
-    <div class="k">Good to know</div>
-    <ul>
-     <li>The dashboard fetches new prices every few seconds</li>
-     <li>Prices can be a few seconds to a minute or more behind the exchange</li>
-     <li>These public sites sometimes slow down or block heavy use</li>
-    </ul>
-    <div class="row"><button class="btn" id="use-free" type="button">Use free data</button></div>
-   </div>
-   <div class="opt" id="opt-angel">
-    <h3>2. Your own Angel One API <span class="tag b">Real-time</span></h3>
-    <div class="k">Benefits</div>
-    <ul>
-     <li><b>Tick-by-tick prices</b>, streamed from the exchange through Angel One and pushed to this page 4 times a second</li>
-     <li><b>About 500 stocks and 5 indices</b> (Nifty, Bank Nifty, Fin Nifty, Midcap Select, Sensex) on one connection</li>
-     <li>Smart Money, Sector Map and charts move the moment the price moves; today's 1-minute candles are built from real ticks</li>
-     <li>Does not depend on Yahoo or the NSE website, so no slowdowns or blocks</li>
-     <li>SmartAPI is free with an Angel One demat account. Market data only: this app never places orders</li>
-    </ul>
-    <details>
-     <summary>How to get your keys (5 minutes)</summary>
-     <ol>
-      <li>Log in at <a href="https://smartapi.angelone.in/" target="_blank" rel="noopener">smartapi.angelone.in</a> with your Angel One client code (sign up there once if asked).</li>
-      <li>Open <b>My Apps</b>, click <b>Create an App</b>, choose <b>Market Feeds API</b>, give it any name, put <code>https://127.0.0.1</code> as the redirect URL and save. Copy the <b>API key</b>.</li>
-      <li>Open <a href="https://smartapi.angelone.in/enable-totp" target="_blank" rel="noopener">smartapi.angelone.in/enable-totp</a>, enter your client code, MPIN and the OTP. Copy the <b>text key shown under the QR code</b>: that is your TOTP secret.</li>
-      <li>Paste the four values below and click <b>Test &amp; save</b>.</li>
-     </ol>
-    </details>
-    <form id="lpform" autocomplete="off">
-     <label for="k-api">API key</label><input id="k-api" name="api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="from My Apps on smartapi.angelone.in">
-     <label for="k-client">Client code</label><input id="k-client" name="client_code" type="password" autocomplete="new-password" spellcheck="false" placeholder="your Angel One login ID">
-     <label for="k-mpin">MPIN</label><input id="k-mpin" name="mpin" type="password" autocomplete="new-password" inputmode="numeric" placeholder="the 4-digit PIN you log in with">
-     <label for="k-totp">TOTP secret</label><input id="k-totp" name="totp_secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="text key under the QR code">
-     <div class="hint">The keys are checked with a real Angel One login before anything is saved.</div>
-     <div class="msg" id="lpmsg" style="margin-top:10px"></div>
-     <div class="row"><button class="btn p" id="save-keys" type="submit">Test &amp; save</button><button class="btn" id="use-angel" type="button">Use my Angel One</button><button class="btn" id="forget" type="button">Remove my keys</button></div>
-    </form>
-    <div class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-     <div>Your keys stay on <b>this computer only</b>, in <code>data/settings.json</code>. They are sent to one place: Angel One's own login server. This page never shows them again, and the <code>data</code> folder is never uploaded to GitHub.</div></div>
-   </div>
-  </div>
- </div>
-</div>
 <div id="top">
-<div id="src" role="group" aria-label="Where live prices come from">
- <span class="lbl">Live prices</span>
- <div class="seg">
-  <button class="ch" id="ch-free" type="button"><span class="tick"></span><span>Free data <span class="bdg g">DELAYED</span><small>Yahoo + NSE · delayed a few seconds to 1 min</small></span></button>
-  <button class="ch api" id="ch-api" type="button"><span class="tick"></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Your own Angel One API <span class="bdg b">FASTER</span><small>real-time · tick-by-tick, 4 updates a second</small></span></button>
- </div>
- <span class="st"><i id="srcdot"></i><span id="srctxt">Free data</span> · <button class="how" id="srchow" type="button">How it works</button></span>
+<div id="src" role="status" aria-live="polite">
+ <span class="lbl">Data</span>
+ <span class="pill" id="mcp-pill">NSE Official MCP</span>
+ <span class="st"><i id="srcdot"></i><span id="srctxt">Checking NSE MCP…</span></span>
 </div>
-<div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data (or your own Angel One feed, if you add it). Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
+<div id="disc"><b>Educational software · not investment advice.</b> Prices come from NSE's official MCP (live cash-market snapshots during the session, bhavcopy after the close). Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
 </div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="smart-host"></div>
@@ -185,8 +129,7 @@ async function mount(hostId, url) {
   }});
   code.forEach(c => new Function("document", c)(scoped));
 }
-// One real-time stream for the whole page: Angel One ticks (when that source is chosen), pushed by the server
-// every 250 ms (only what changed). Every part listens for the "rt" event; RT keeps the latest tick of each symbol.
+// Quote stream from the NSE MCP poller. Every part listens for the "rt" event; RT keeps the latest quote of each symbol.
 window.RT = {};
 (function stream() {
   window.__MWS_RT = 1;
@@ -210,71 +153,25 @@ window.RT = {};
   });
   draw();
 })();
-// ---------- Live prices: free public data or your own Angel One SmartAPI keys ----------
-(function livePrices() {
-  const $ = id => document.getElementById(id), m = $("lpm");
-  const post = async (url, body) => {
-    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Requested-With": "marketlab"}, body: JSON.stringify(body || {})});
-    let d = {}; try { d = await r.json(); } catch (e) {}
-    if (!r.ok || d.ok === false) throw new Error(d.error || ("HTTP " + r.status));
-    return d;
-  };
-  const say = (t, ok) => { const e = $("lpmsg"); e.className = "msg " + (ok ? "ok" : "err"); e.textContent = t; };
-  let S = null;
-  function draw(s) {
-    S = s;
-    const angel = s.mode === "angel", live = angel && s.state === "live";
-    $("opt-free").classList.toggle("sel", !angel);
-    $("opt-angel").classList.toggle("sel", angel);
-    $("ch-free").classList.toggle("on", !angel);
-    $("ch-api").classList.toggle("on", angel);
-    $("srcdot").className = live ? "on" : "";
-    $("srctxt").textContent = angel ? (live ? `Real-time from your Angel One account · ${s.subscribed.toLocaleString("en-IN")} symbols` : (s.state === "error" ? "Angel One not connected, using free data" : "Connecting to Angel One…")) : "Using free data (delayed)";
-    let now;
-    if (!angel) now = `Now using: <b>free public data</b> (Yahoo Finance and the NSE website).` + (s.has_keys ? " Your Angel One keys are saved but switched off." : "");
-    else if (live) now = `Now using: <b>your Angel One account</b>, real-time · ${s.subscribed.toLocaleString("en-IN")} symbols · ${s.ticks.toLocaleString("en-IN")} ticks received`;
-    else if (s.state === "error") now = `Using your Angel One account, but it is not connected: <b>${(s.error || "").replace(/[<>&]/g, "")}</b>. It retries on its own; free data is used meanwhile.`;
-    else if (s.state === "library missing") now = `A library is missing: close the dashboard, run install.bat (Windows) or install.sh (Mac) again, then start it.`;
-    else now = `Connecting to your Angel One account…`;
-    $("lpnow").innerHTML = now;
-    $("use-free").disabled = !angel;
-    $("use-angel").style.display = s.has_keys && !angel ? "" : "none";
-    $("forget").style.display = s.has_keys ? "" : "none";
-    $("save-keys").textContent = s.has_keys ? "Test & save new keys" : "Test & save";
-  }
-  async function refresh() { try { draw(await (await fetch("/api/rt/status", {cache: "no-store"})).json()); } catch (e) {} }
-  const open = () => { m.classList.add("on"); refresh(); };
-  $("srchow").addEventListener("click", open);
-  $("ch-free").addEventListener("click", async () => {
-    if (S && S.mode === "free") return open();
-    try { draw(await post("/api/rt/mode", {mode: "free"})); } catch (e) { open(); say(e.message, false); }
-  });
-  $("ch-api").addEventListener("click", async () => {
-    if (S && S.has_keys && S.mode !== "angel") { try { draw(await post("/api/rt/mode", {mode: "angel"})); return; } catch (e) {} }
-    open();
-    if (!S || !S.has_keys) setTimeout(() => document.getElementById("k-api").focus(), 50);
-  });
-  m.addEventListener("click", e => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("on"); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("on"); });
-  $("lpform").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = e.target, b = $("save-keys");
-    const keys = {api_key: f.api_key.value, client_code: f.client_code.value, mpin: f.mpin.value, totp_secret: f.totp_secret.value};
-    b.disabled = true; say("Checking your keys with Angel One…", true);
+// NSE official MCP: live cash-market snapshots during the session, bhavcopy after the close.
+(function mcpStatus() {
+  const pill = document.getElementById("mcp-pill"), dot = document.getElementById("srcdot"), txt = document.getElementById("srctxt");
+  async function refresh() {
     try {
-      draw(await post("/api/rt/keys", keys));
-      f.reset();
-      say("Saved. Angel One accepted your keys; real-time prices start in a few seconds.", true);
-    } catch (err) { say(err.message, false); }
-    b.disabled = false;
-  });
-  $("use-free").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", {mode: "free"})); say("Switched to free public data.", true); } catch (e) { say(e.message, false); } });
-  $("use-angel").addEventListener("click", async () => { try { draw(await post("/api/rt/mode", {mode: "angel"})); say("Switched to your Angel One account.", true); } catch (e) { say(e.message, false); } });
-  $("forget").addEventListener("click", async () => {
-    try { draw(await post("/api/rt/forget")); say("Your keys were deleted from this computer. Using free data.", true); } catch (e) { say(e.message, false); }
-  });
+      const s = await (await fetch("/api/mcp/status", {cache: "no-store"})).json();
+      const live = s.mode === "CM_LIVE";
+      pill.textContent = s.label || (live ? "NSE Official MCP • CM Live (1–3m)" : "NSE Official MCP • Bhavcopy EOD");
+      pill.className = "pill " + (live ? "live" : "eod");
+      dot.className = s.state === "error" ? "" : "on";
+      const bh = (s.bhavcopy && s.bhavcopy.tools) || 0, cm = (s.cmmkt && s.cmmkt.tools) || 0;
+      const when = s.last_refresh ? " · " + s.last_refresh.replace("T", " ").slice(11, 16) + " IST" : "";
+      txt.textContent = s.state === "error" ? ("NSE MCP: " + (s.error || "not connected")) : (bh + " bhavcopy tools · " + cm + " cm tools · " + (s.subscribed || 0) + " symbols" + when);
+      window.__MCP_LABEL = live ? "CM Live (1–3m)" : "Bhavcopy EOD";
+    } catch (e) {
+      txt.textContent = "NSE MCP status unavailable";
+    }
+  }
   refresh();
-  setInterval(() => { if (m.classList.contains("on") || (S && S.mode === "angel" && S.state !== "live")) refresh(); }, 3000);
   setInterval(refresh, 30000);
 })();
 (async () => {

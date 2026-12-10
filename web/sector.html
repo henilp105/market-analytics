@@ -178,7 +178,7 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
 <header>
   <div><h1>Sector Map</h1><div class="sub">Which sectors are running, what is moving them, and the stocks inside</div></div>
   <div class="sp"></div>
-  <span class="pill" id="livep"><span class="dot"></span>Live · NSE indices</span>
+  <span class="pill" id="livep"><span class="dot"></span>NSE Official MCP</span>
   <div class="seg" id="ranges"><button data-r="today" class="on">Today</button><button data-r="w1">1 week</button><button data-r="m1">1 month</button><button data-r="m3">3 months</button></div>
   <div class="search"><input id="q" placeholder="Find a sector or stock" autocomplete="off"><div id="results"></div></div>
   <a class="pill" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Smart money ↑</a>
@@ -188,7 +188,7 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
   <div class="main"><div id="view"></div><div id="bottom"></div></div>
   <div class="side" id="side"></div>
 </div>
-<div class="foot">A technical screen built from NSE and Yahoo data · prices 2-3 s behind NSE for what is on screen, about a minute for the rest · not investment advice</div>
+<div class="foot">A technical screen built from NSE's official MCP · cash-market snapshots are 1–3 minutes behind during the session, bhavcopy after the close · not investment advice</div>
 <div class="tipc" id="tip"></div>
 <div id="modal"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button class="close" style="position:static" id="mx">✕</button></div>
@@ -571,7 +571,7 @@ async function tick() {
   try {
     const syms = onScreen();
     const t = await (await fetch("/api/tick?syms=" + encodeURIComponent(syms.join(",")))).json();
-    $("livep").innerHTML = t.market === "open" ? `<span class="dot"></span>Live · NSE indices · ${new Date(t.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"})}` : `<span class="dot" style="background:#9aa3b2;animation:none"></span>Market ${esc(t.market)}`;
+    $("livep").innerHTML = t.market === "open" ? `<span class="dot"></span>${window.__MCP_LABEL || "NSE MCP"} · ${new Date(t.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"})}` : `<span class="dot" style="background:#9aa3b2;animation:none"></span>Market ${esc(t.market)} · ${window.__MCP_LABEL || "Bhavcopy EOD"}`;
     if (ST.view === "horizon" && ST.range === "today" && AT == null && !PLAY) {
       DATA.sectors.forEach(s => { const x = t.sectors[s.name]; if (x && x.v != null) s.v = x.v; });
       if (t.nifty.v != null) DATA.nifty.v = t.nifty.v;

@@ -1,7 +1,7 @@
 """The stocks behind the map: the Nifty 500, each with NSE's four-level classification
 (macro / sector / industry / basic industry), market value, PE, delivery and 52-week range
-(NSE's public quote endpoint, refreshed weekly), and a year of daily bars (Yahoo, refreshed
-daily) for week / month / 3-month moves, the 50-day average, normal volume and the sector
+(NSE's public quote endpoint, refreshed weekly), and a year of daily bars (NSE bhavcopy, adjusted
+for splits and bonuses, refreshed daily) for week / month / 3-month moves, the 50-day average, normal volume and the sector
 histories. Both are built slowly in the background, one polite request at a time."""
 import csv
 import io
@@ -97,6 +97,20 @@ def build_classification(log=print):
     log(f"classification: {len(cls)} stocks")
 
 
+def stock_daily(sym):
+    """One year of adjusted daily bars from NSE bhavcopy. Yahoo covers an index Yahoo still lists."""
+    try:
+        from lab import nse_mcp as MCP
+        df = MCP.adjusted_daily(sym, months=12)
+        if df is not None and len(df) >= 30:
+            out = df.copy()
+            out.index = out.index.tz_convert(M.IST).tz_localize(None).normalize()
+            return out[["close", "high", "volume"]]
+    except Exception:
+        pass
+    return yahoo_daily(sym + ".NS")
+
+
 def yahoo_daily(y, rng="1y"):
     d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1d&range={rng}")["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
@@ -116,7 +130,7 @@ def build_history(log=print):
     U["hist"] = hist
     for i, s in enumerate(U["list"]):
         try:
-            hist[s] = yahoo_daily(s + ".NS")
+            hist[s] = stock_daily(s)
         except Exception:
             pass
         if i % 25 == 0:

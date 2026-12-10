@@ -80,6 +80,13 @@ def trades_for(sym, strat=None, exit_mode=None, nifty=None):
         if i == n - 1:      # fired on the latest close: buy at the next open
             e, r = f["c"][i], f["c"][i] - stop[i]
             if r > 0:
+                day = str(d.index[i].date())
+                try:
+                    from . import nse_mcp as MCP
+                    if MCP.ex_event(sym, day):
+                        continue  # ex-split / ex-bonus / ex-dividend gap is not a breakout
+                except Exception:
+                    pass
                 out.append({"side": 1, "t_in": int(ts[i]) + 86400, "p_in": round(float(e), 2), "stop": round(float(stop[i]), 2),
                             "target": round(float(e + 3 * r), 2) if exit_mode == "rr3_40" else round(float(e + 2 * r), 2) if exit_mode == "rr2_20" else None,
                             "status": "SIGNAL", "mkt_up": bool(f["mkt_up"][i]), "rs63": round(float(f["rs63"][i]), 1)})

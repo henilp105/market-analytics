@@ -28,6 +28,13 @@ LOCK = threading.Lock()
 
 
 def all_indices():
+    try:
+        from lab import nse_mcp as MCP
+        board = MCP.CLIENT.index_board()
+        if board:
+            return board
+    except Exception:
+        pass
     d = M.get_json("https://www.nseindia.com/api/allIndices")
     out = {}
     for r in d["data"]:
@@ -80,14 +87,15 @@ def focus(syms):
 
 
 def price(sym):
-    """Best live price for a stock: Yahoo (seconds old) if it is being watched, else NSE (a minute)."""
+    """Best price for a stock: NSE MCP snapshot when it is fresh, else Yahoo, else the NSE website quote."""
     st = S["stocks"].get(sym) or {}
     try:
-        from lab import angel as AN
-        k = AN.HUB.get(sym) if AN.STATUS.get("state") == "live" else None
-        if k and k.get("ltp"):
+        from lab import nse_mcp as MCP
+        k = MCP.HUB.get(sym)
+        if k and k.get("ltp") and time.time() - (k.get("t") or 0) < 6 * 3600:
             prev = k.get("prev") or st.get("prev")
-            return {**st, "ltp": k["ltp"], "pct": round((k["ltp"] / prev - 1) * 100, 2) if prev else st.get("pct"), "live": True}
+            return {**st, "ltp": k["ltp"], "pct": round((k["ltp"] / prev - 1) * 100, 2) if prev else st.get("pct"),
+                    "live": k.get("source") == "NSE_MCP_CM"}
     except Exception:
         pass
     y = S["spark"].get(sym + ".NS")
@@ -98,14 +106,16 @@ def price(sym):
 
 
 def index_value(name):
-    """An index's level and move, Yahoo-fresh when Yahoo carries it."""
-    ix = dict(S["indices"].get(name) or {})
+    """An index's level and move. NSE MCP when the poller has it, else the website or Yahoo."""
+    ix = dict(S["indices"].get(name) or S["indices"].get((name or "").upper()) or {})
     try:
-        from lab import angel as AN
+        from lab import nse_mcp as MCP
         key = {"NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY FINANCIAL SERVICES": "FINNIFTY", "NIFTY MIDCAP SELECT": "MIDCPNIFTY"}.get(name)
-        k = AN.HUB.get(key) if key and AN.STATUS.get("state") == "live" else None
+        k = MCP.HUB.get(key) if key else None
+        if not (k and k.get("ltp")):
+            k = MCP.HUB.get((name or "").upper())
         if k and k.get("ltp") and k.get("prev"):
-            ix.update(last=round(k["ltp"], 2), pct=round((k["ltp"] / k["prev"] - 1) * 100, 2), live=True)
+            ix.update(last=round(k["ltp"], 2), pct=round((k["ltp"] / k["prev"] - 1) * 100, 2), live=k.get("source") == "NSE_MCP_CM")
             return ix
     except Exception:
         pass
@@ -149,6 +159,13 @@ def run(log=print):
             if time.time() - last["watch"] >= (15 if live else 300):
                 S["stocks"] = watch("NIFTY 500") or S["stocks"]
                 last["watch"] = time.time()
+            if time.time() - last.get("leaders", 0) >= 3600:
+                try:
+                    from lab import nse_mcp as MCP
+                    U.U["leaders"] = MCP.CLIENT.leaders()
+                except Exception:
+                    pass
+                last["leaders"] = time.time()
             if time.time() - last["members"] >= 3600:
                 mem = {}
                 for sec in U.SECTORS:

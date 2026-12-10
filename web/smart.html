@@ -187,7 +187,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
     <div id="chips"></div>
     <div id="tiles"><div class="half" id="hbull"></div><div class="half" id="hbear"></div></div>
   </div>
-  <div class="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click to open its chart. Displacement = move since the open ÷ a normal day's range. Prices 2-3 s behind NSE (indices every 4 s, stocks every 12 s; Sensex 15 min late). A technical screen, not advice.</div>
+  <div class="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click to open its chart. Displacement = move since the open ÷ a normal day's range. NSE cash-market snapshots are 1–3 minutes behind during the session (Sensex stays on the public feed and can be about 15 minutes late). A technical screen, not advice.</div>
 </main>
 <div id="tip"></div>
 <div id="modal"><div class="box" id="mbox">
@@ -530,7 +530,7 @@ async function load() {
     if (!AT_MIN) nd.stocks.forEach(s => { const p = (PATHS[s.sym] = PATHS[s.sym] || []); if (p.length && p.at(-1)[0] >= m) p[p.length - 1] = [p.at(-1)[0], s.from_open]; else p.push([m, s.from_open]); s.path = p; });
     if (AT_MIN) nd.stocks.forEach(s => { s.path = PATHS[s.sym] || []; });
     D = nd;
-    $("live").innerHTML = (D.market === "open" ? '<span class="dot"></span>LIVE · ' : `MARKET ${esc(D.market).toUpperCase()} · `) + new Date(D.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"}) + (D.errors ? ' <span class="down">· retrying</span>' : "");
+    $("live").innerHTML = (D.market === "open" ? '<span class="dot"></span>LIVE · ' : `MARKET ${esc(D.market).toUpperCase()} · `) + new Date(D.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"}) + (window.__MCP_LABEL ? " · " + window.__MCP_LABEL : " · NSE MCP") + (D.errors ? ' <span class="down">· retrying</span>' : "");
     if (!document.querySelector("#modal[style*=flex]")) render();
   } catch (e) { $("live").textContent = "server not reachable"; }
 }
@@ -566,7 +566,7 @@ function fxLoop(now) {
 }
 requestAnimationFrame(fxLoop);
 
-// ---------- real-time: Angel One ticks every 250 ms move prices, ranks, sectors and the open chart ----------
+// ---------- real-time: NSE MCP quotes move prices, ranks, sectors and the open chart ----------
 let RTD = false;
 window.addEventListener("rt", e => {
   if (REPLAY) return;

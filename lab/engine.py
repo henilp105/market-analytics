@@ -178,6 +178,12 @@ def _work(args):
         return []
 
 
+def regime_now():
+    """Latest India VIX and advance/decline regime from NSE bhavcopy. Historical bars stay in regime.table()."""
+    from . import regime as R
+    return R.classify()
+
+
 def run_all(syms, tf="5m", trends=("D", "I", "DI"), procs=7):
     syms = [s for s in syms if s != "INDIAVIX"]
     set_index(tf)

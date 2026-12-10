@@ -101,6 +101,11 @@ def build():
            "verdict": "No strategy passed: none is reliably profitable after Indian costs across 3 years. The candidate below is the closest to break-even "
                       "(about 0R over 3 years, positive in the last 60 days). It runs as a paper trade only, and its live results are logged so the "
                       "evidence keeps growing."}
+    try:
+        from . import regime as R
+        out["regime_now"] = {k: R.classify()[k] for k in ("label", "vix", "vix_direction", "advances", "declines", "ad_ratio", "date")}
+    except Exception:
+        out["regime_now"] = None
     OUT.write_text(json.dumps(out))
     return out
 

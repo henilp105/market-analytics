@@ -152,7 +152,7 @@ async function load() {
     + `The ${c.skipped.n} VCP breakouts it skipped in those periods averaged only ${sg(c.skipped.avg)}% each after costs, ${c.nofilter ? `while the filter changed the worst drawdown from ${c.nofilter["maxDD%"]}% (no filter) to ${m["maxDD%"]}%` : `with a worst drawdown of ${m["maxDD%"]}%`}. *2022 = Nov–Dec only.`;
   SWC = {lines: [c.curve, c.curve_ew, c.curve_nifty], regime: c.regime, t0: performance.now()};
   profile(); board(); robust(); radar();
-  $("foot").textContent = `Research built ${SWD.built.replace("T", " ")} · Yahoo daily bars (5 years), NSE's Nifty 500 and F&O lists · entry at the next day's open, stop checked before target, gaps through the stop fill at the open · ₹10 lakh, 10 slots of 10% · a research tool, not investment advice.`;
+  $("foot").textContent = `Research built ${SWD.built.replace("T", " ")} · NSE bhavcopy daily bars (adjusted for splits and bonuses), NSE's Nifty 500 and F&O lists · ${window.__MCP_LABEL || "NSE Official MCP"} · entry at the next day's open, stop checked before target, gaps through the stop fill at the open · ₹10 lakh, 10 slots of 10% · a research tool, not investment advice.`;
 }
 
 function radar() {

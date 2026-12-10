@@ -159,11 +159,11 @@ def _read(df, daily=None):
                    for e in r["chart"]["events"] if e["time"] >= int(df.index[0].timestamp())]}
 
 
-def _angel_closes(sym, yahoo):
-    """Prefer Angel One's live 1-minute closes; Yahoo fills only the minutes before the live feed started."""
+def _mcp_closes(sym, yahoo):
+    """Minute closes recorded from NSE cash-market snapshots; Yahoo fills minutes from before the poller started."""
     try:
-        from lab import angel as AN
-        m = AN.minute_closes(sym)
+        from lab import nse_mcp as MCP
+        m = MCP.minute_closes(sym)
     except Exception:
         return yahoo, False
     if len(m) < 2:
@@ -186,13 +186,13 @@ def cycle(stocks_too, structure):
             g, nse, dly = GOT.get(s + ".NS"), meta[s], STATE["daily"].get(s)
             ltp = (g or {}).get("ltp") or nse.get("ltp")
             prev = nse.get("prev") or (g or {}).get("prev")
-            cl, ang = _angel_closes(s, g["closes"] if g else None)
+            cl, ang = _mcp_closes(s, g["closes"] if g else None)
             opn = nse.get("open") or (float(cl.iloc[0]) if cl is not None and len(cl) else None)
             if not (ltp and prev and opn):
                 continue
             fo = (ltp / opn - 1) * 100
             ind = STATE["industry"].get(s, "")
-            row = {"src": "angel" if ang else "yahoo", "sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": round(ltp, 2), "pct": round((ltp / prev - 1) * 100, 2),
+            row = {"src": "nse_mcp" if ang else "yahoo", "sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": round(ltp, 2), "pct": round((ltp / prev - 1) * 100, 2),
                    "from_open": round(fo, 2), "disp": round(fo / ((dly or {}).get("range") or 2.0), 2), "path": path(cl, opn),
                    "value_cr": nse.get("value_cr"), "ffmc": nse.get("ffmc", 0)}
             b = bars5(cl, opn)
@@ -224,7 +224,7 @@ def cycle(stocks_too, structure):
         g = GOT.get(y)
         if not g or not g["ltp"]:
             continue
-        cl, _ = _angel_closes(k, g["closes"])
+        cl, _ = _mcp_closes(k, g["closes"])
         base = float(cl.iloc[0]) if len(cl) else g["ltp"]
         b = bars5(cl, base)
         old = STATE["indices"].get(k, {})
@@ -256,15 +256,15 @@ def next_expiry(key):
 
 
 def _live(rows, idx):
-    """Overlay Angel One's live ticks (when the feed is on) on the last computed rows: price, change,
-    move since the open and displacement are re-derived from the tick; ranks are re-sorted."""
+    """Overlay NSE MCP quotes on the last computed rows. Price, change, move since the open and
+    displacement are re-derived from the snapshot; ranks are re-sorted."""
     try:
-        from lab import angel as AN
+        from lab import nse_mcp as MCP
     except Exception:
         return rows, idx
-    if AN.STATUS.get("state") != "live" or not AN.HUB:
+    if not MCP.HUB:
         return rows, idx
-    hub = AN.snapshot()
+    hub = MCP.snapshot()
     out = []
     for r in rows:
         k = hub.get(r["sym"])
@@ -307,12 +307,13 @@ def snapshot(paths=True):
 
 
 def quote(sym):
-    """Fresh last price of one symbol (for the pop-up chart's live candle): the live tick when the feed is on."""
+    """Fresh last price of one symbol (for the pop-up chart's live candle): the NSE MCP snapshot when it is fresh."""
     try:
-        from lab import angel as AN
-        k = AN.HUB.get(sym) if AN.STATUS.get("state") == "live" else None
+        from lab import nse_mcp as MCP
+        k = MCP.HUB.get(sym)
         if k and k.get("ltp"):
-            return {"ltp": k["ltp"], "time": int(time.time()), "prev": k.get("prev"), "live": True}
+            return {"ltp": k["ltp"], "time": int(k.get("t") or time.time()), "prev": k.get("prev"), "live": True,
+                    "source": k.get("source")}
     except Exception:
         pass
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")

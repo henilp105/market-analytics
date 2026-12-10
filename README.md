@@ -53,40 +53,21 @@ you look at the market and decide for yourself.
 The dashboard keeps running while the window (or Terminal) stays open, and prices update on their own.
 To refresh the history and re-run the backtest, run `install.bat` (Windows) or `bash install.sh` (Mac) again.
 
-## Live prices: free, or your own Angel One API
+## Prices from NSE's official MCP
 
-At the very top of the dashboard you choose where prices come from: **Free data** (delayed) or **your own Angel One API** (real-time). Click either one.
+No broker account, API key, or login. The dashboard talks to two free NSE servers:
 
-![The Live prices bar at the top of the dashboard: Free data or your own Angel One API](docs/live-prices-bar.jpg)
-
-[![Watch the 2-minute tutorial: free data or your own Angel One API](docs/live-prices-tutorial.jpg)](docs/live-prices-tutorial.mp4)
-
-▶ **[Watch the tutorial video (2 min)](docs/live-prices-tutorial.mp4)**
-
-| | 1. Free public data (default) | 2. Your own Angel One SmartAPI |
+| | Bhavcopy | CM Market Live |
 |---|---|---|
-| Account needed | None | An Angel One demat account (SmartAPI itself is free) |
-| Where prices come from | [Yahoo Finance](https://finance.yahoo.com/) (charts, intraday candles) and the [NSE website](https://www.nseindia.com/) (quotes, index lists, filings) | Angel One's WebSocket feed, straight from the exchange |
-| How fresh | Fetched every few seconds; can be a few seconds to a minute or more behind | Tick-by-tick, pushed to the page 4 times a second |
-| Coverage | Everything on the page | About 500 stocks + Nifty, Bank Nifty, Fin Nifty, Midcap Select, Sensex on one connection |
-| Limits | Public sites sometimes slow down or block heavy use | No Yahoo/NSE website limits |
+| Address | `https://mcp.nseindia.in/bhavcopy/cm/mcp` | `https://mcp.nseindia.in/cmmkt/mcp` |
+| What it is | About five years of end-of-day history and analytics for NSE stocks and indices | Cash-market snapshots during the session |
+| How fresh | After the close | Every 1–3 minutes, 09:15–15:30 IST, Monday to Friday |
 
-**Benefits of using your own API:** real-time prices instead of delayed ones, Smart Money / Sector Map / charts move the
-moment the price moves, today's 1-minute candles are built from real ticks, and nothing depends on public websites
-that can slow down. The app only reads market data; it never places orders.
+The bar at the top shows **NSE Official MCP • CM Live (1–3m)** while the market is open and **NSE Official MCP • Bhavcopy EOD** after the close, on weekends, and on holidays.
 
-![The Live prices panel: free public data or your own Angel One API](docs/live-prices.jpg)
+Daily prices from bhavcopy are raw. Before any indicator or swing level is calculated, splits and bonuses are adjusted (prices before the ex-date are scaled by NSE's adjustment factor, and volume is divided by that factor). The cash-market feed is a snapshot — open, high, low, last, previous close, and volume — not a tick stream. While the app is running it records those snapshots into today's minute path.
 
-**How to get your Angel One keys (about 5 minutes)**
-1. Log in at [smartapi.angelone.in](https://smartapi.angelone.in/) with your Angel One client code (sign up there once if asked).
-2. Open **My Apps** → **Create an App** → choose **Market Feeds API**, any name, redirect URL `https://127.0.0.1`, save. Copy the **API key**.
-3. Open [smartapi.angelone.in/enable-totp](https://smartapi.angelone.in/enable-totp), enter your client ID, PIN and the OTP, and copy the **text key shown under the QR code** (your TOTP secret).
-4. In Market Lab, click **Your own Angel One API** at the top, paste the API key, client code, MPIN and TOTP secret, and click **Test & save**.
-
-**Your keys are safe:** they are checked with a real Angel One login before anything is saved, and then stored only
-on your computer in `data/settings.json`. They are sent to one place, Angel One's own login server; the page never
-shows them again; the `data` folder is never uploaded to GitHub. Switch back to free data or delete your keys from the
-same panel at any time.
+Intraday history (1-minute, 5-minute, 1-hour charts and Smart Money replay) still uses the bars already saved on this computer. NSE's cash-market MCP does not publish that history.
 
 ## What's inside
 - **Smart Money:** every F&O stock's move since the open, the waterfall of strongest and weakest stocks, sector chips,
@@ -117,7 +98,7 @@ bash install.sh
 `install.bat`.
 
 The installer creates a private Python environment inside the folder, installs four libraries (numpy, pandas,
-tzdata, websocket-client), downloads about 5 years of daily prices for ~520 NSE stocks and indices, and runs the
+tzdata, requests), downloads about 5 years of daily prices for ~520 NSE stocks and indices from NSE bhavcopy, and runs the
 backtest. It takes 10-20 minutes the first time.
 
 ## Run
@@ -128,12 +109,12 @@ Then open **http://localhost:8810** (it opens by itself). Keep the window runnin
 Refresh the data and backtest any time with `.venv/bin/python -m lab.setup` (Windows: `.venv\Scripts\python -m lab.setup`).
 
 ## Data sources
-NSE's public website (index members, quotes, company filings), Yahoo Finance (price history), Google News RSS
-(headlines) and Wikipedia (company summaries), each fetched politely from your own computer for your own use. Optional: Angel One SmartAPI market data with **your own** keys (see Live prices above). Check each source's terms before using the data for anything else.
+NSE's official MCP servers (daily bhavcopy history and live cash-market snapshots), NSE's public website (index members and company filings), Yahoo Finance (intraday chart history), Google News RSS
+(headlines) and Wikipedia (company summaries), each fetched from your own computer for your own use. Check each source's terms before using the data for anything else.
 
 ## Updating from an older version
-Download the new ZIP, extract it, copy your old `data` folder into the new folder (keeps your history, backtest and
-saved keys), then run `install.bat` (Windows) or `bash install.sh` (Mac) once: the new version needs one more library.
+Download the new ZIP, extract it, copy your old `data` folder into the new folder (keeps your history and backtest),
+then run `install.bat` (Windows) or `bash install.sh` (Mac) once. Broker API keys from older versions are ignored.
 
 ## License
 MIT. See [LICENSE](LICENSE).

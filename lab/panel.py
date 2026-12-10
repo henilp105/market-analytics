@@ -113,6 +113,12 @@ def simulate(P, daily, k_dec, top=5, rank="chg", stop_mode="lod", stop_atr=0.6, 
     return pd.DataFrame(out)
 
 
+def index_board():
+    """Latest NSE index levels (live cash-market snapshot during the session, bhavcopy after the close)."""
+    from . import nse_mcp as MCP
+    return MCP.CLIENT.index_board()
+
+
 def summary(t, split=0.67):
     if t is None or not len(t):
         return {"n": 0}

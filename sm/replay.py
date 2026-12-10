@@ -1,8 +1,9 @@
 """Smart Money replay: rebuild the tape for any past session, minute by minute, from the saved 5-minute bars.
 
-data/bars/5m holds 5-minute bars for every F&O stock and the three indices (Yahoo, extended every evening after
-16:00, so the history keeps growing). data/bars/1d gives the day before's high, low and close and a normal day's
-range. A replay frame has the same shape as the live snapshot, so the page draws it with the same code.
+data/bars/5m holds 5-minute bars (Yahoo, extended every evening after 16:00). NSE's cash-market MCP publishes
+snapshots, not a historical minute tape, so replay stays on those saved bars and does not need a broker.
+data/bars/1d is the bhavcopy daily series (adjusted for splits and bonuses) and supplies the previous day's
+high, low and close. A replay frame has the same shape as the live snapshot, so the page draws it with the same code.
 
 Structure reads (BOS / CHoCH, order block, gap) are the slow part (~25 ms a stock), so a frame reads only the 40
 stocks that sit in the tiles and the indices; frames are cached."""

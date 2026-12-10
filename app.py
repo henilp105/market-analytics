@@ -26,7 +26,7 @@ from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
 from lab.strategies import STRATEGIES
-from lab import angel as AN
+from lab import nse_mcp as MCP
 
 ROOT = Path(__file__).resolve().parent
 PORT = int(os.environ.get("MARKETLAB_PORT", "8810"))
@@ -397,7 +397,7 @@ class Handler(SimpleHTTPRequestHandler):
         seq, quiet = -1, 0
         try:
             while True:
-                snap = AN.snapshot(seq)
+                snap = MCP.snapshot(seq)
                 if snap:
                     seq = max(v.get("seq", 0) for v in snap.values())
                     msg = {k: [v.get("ltp"), v.get("open"), v.get("high"), v.get("low"), v.get("prev"), v.get("vol"), v.get("t")] for k, v in snap.items()}
@@ -405,7 +405,7 @@ class Handler(SimpleHTTPRequestHandler):
                     self.wfile.flush()
                     quiet = 0
                 else:
-                    if seq >= 0 and not AN.HUB:              # the feed was switched off: start again from scratch
+                    if seq >= 0 and not MCP.HUB:
                         seq = -1
                     quiet += 1
                     if quiet % 40 == 0:                       # a heartbeat every ~10 s keeps the connection open
@@ -431,15 +431,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 10000)
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
-            if u.path == "/api/rt/keys":
-                AN.save_keys(body)
-                return self.send_json({"ok": True, **AN.public_status()})
-            if u.path == "/api/rt/mode":
-                AN.set_mode(body.get("mode"))
-                return self.send_json({"ok": True, **AN.public_status()})
-            if u.path == "/api/rt/forget":
-                AN.forget_keys()
-                return self.send_json({"ok": True, **AN.public_status()})
+            if u.path in ("/api/rt/keys", "/api/rt/mode", "/api/rt/forget"):
+                return self.send_json({"ok": False, "error": "Broker login was removed. Prices come from NSE's official MCP."}, 410)
         except ValueError as e:
             return self.send_json({"ok": False, "error": str(e)}, 400)
         except Exception as e:
@@ -462,15 +455,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"dates": RP.dates()})
             if u.path == "/api/sm/replay":
                 return self.send_json(RP.frame(q.get("date", ""), int(q.get("m", "375"))))
-            # Live prices: the chosen source and the real-time stream (Angel One mode)
-            if u.path == "/api/rt/status":
-                return self.send_json(AN.public_status())
+            if u.path in ("/api/mcp/status", "/api/rt/status"):
+                return self.send_json(MCP.public_status())
             if u.path == "/api/rt/stream":
                 return self.stream()
             # Research note under the stock chart
             if u.path == "/api/research":
                 sym = q.get("sym", "").upper()
-                if not sym or sym in AN.INDEX_TOKENS:
+                if not sym or sym in MCP.INDEX_TOKENS:
                     return self.send_json({"error": "indices have no company report"})
                 return self.send_json(RS.report(sym, fresh=q.get("fresh") == "1"))
             # Strategy Lab
@@ -525,9 +517,9 @@ def boot():
 
     def live_symbols():
         syms = {p.stem for p in (M.DATA / "bars" / "1d").glob("*.pkl")} | set(U.U.get("list") or {}) | set(F.STATE.get("meta") or {})
-        return sorted(s for s in syms if s not in AN.INDEX_TOKENS and s != "INDIAVIX" and not s.startswith("NIFTY"))[:990]
-    threading.Thread(target=AN.run, args=(live_symbols,), kwargs={"log": log}, daemon=True).start()
-    log("live prices: " + ("your Angel One account (real-time)" if AN.enabled() else "free public data (change it with the Live prices button)"))
+        return sorted(s for s in syms if s not in MCP.INDEX_TOKENS and s != "INDIAVIX" and not s.startswith("NIFTY"))[:990]
+    threading.Thread(target=MCP.run, args=(live_symbols,), kwargs={"log": log}, daemon=True).start()
+    log("live prices: NSE official MCP (CM live during 09:15–15:35 IST, bhavcopy after the close)")
 
 
     def slow():
